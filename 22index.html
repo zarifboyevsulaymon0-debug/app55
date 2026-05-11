@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Professional Weather Dashboard</title>
+    
+    <!-- CSS qismi shu yerda -->
+    <style>
+        :root {
+            --bg-color: #0c1015;
+            --card-bg: rgba(255, 255, 255, 0.05);
+            --accent: #00d2ff;
+            --text: #ffffff;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Poppins', sans-serif; }
+
+        body {
+            background: linear-gradient(135deg, #0f2027, #203a43, #2c5364);
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: var(--text);
+            overflow: hidden;
+        }
+
+        .weather-card {
+            background: var(--card-bg);
+            backdrop-filter: blur(15px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 40px;
+            border-radius: 30px;
+            width: 450px;
+            text-align: center;
+            box-shadow: 0 25px 50px rgba(0,0,0,0.3);
+            animation: fadeIn 1s ease-in;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .search-box {
+            display: flex;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 15px;
+            padding: 5px 15px;
+            margin-bottom: 30px;
+        }
+
+        input {
+            background: none;
+            border: none;
+            outline: none;
+            color: white;
+            padding: 10px;
+            flex: 1;
+            font-size: 16px;
+        }
+
+        button {
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-size: 20px;
+            transition: 0.3s;
+        }
+
+        button:hover { transform: scale(1.2); }
+
+        .weather-info h1 { font-size: 80px; font-weight: 300; margin: 10px 0; }
+        .city { font-size: 32px; font-weight: 500; }
+        .description { font-size: 18px; text-transform: capitalize; color: var(--accent); }
+
+        .details {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 40px;
+            padding-top: 20px;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .col { display: flex; align-items: center; text-align: left; }
+        .col i { font-size: 25px; margin-right: 10px; color: var(--accent); }
+        .col p { font-size: 20px; font-weight: 600; }
+        .col span { font-size: 14px; display: block; opacity: 0.7; }
+
+        /* Yuklanish effekti */
+        .loading {
+            position: relative;
+            pointer-events: none;
+            opacity: 0.5;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="weather-card">
+        <div class="search-box">
+            <input type="text" id="cityInput" placeholder="Shaharni kiriting..." spellcheck="false">
+            <button onclick="checkWeather()">🔍</button>
+        </div>
+
+        <div class="weather-info" id="weatherContent">
+            <div class="icon-box">
+                <span id="weatherEmoji" style="font-size: 100px;">☁️</span>
+            </div>
+            <h1 id="temp">22°C</h1>
+            <h2 class="city" id="cityName">Toshkent</h2>
+            <p class="description" id="desc">Ochiq osmon</p>
+        </div>
+
+        <div class="details">
+            <div class="col">
+                <div class="info-text">
+                    <span id="humidity">45%</span>
+                    <span>Namlik</span>
+                </div>
+            </div>
+            <div class="col">
+                <div class="info-text">
+                    <span id="wind">12 km/h</span>
+                    <span>Shamol tezligi</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- JavaScript qismi shu yerda -->
+    <script>
+        const apiKey = "bd5e378503939dec125e1c238bd74100"; // Namunaviy API kalit
+        const apiUrl = "https://api.openweathermap.org/data/2.5/weather?units=metric&q=";
+
+        const cityInput = document.getElementById("cityInput");
+        const cityName = document.getElementById("cityName");
+        const temp = document.getElementById("temp");
+        const humidity = document.getElementById("humidity");
+        const wind = document.getElementById("wind");
+        const desc = document.getElementById("desc");
+        const emoji = document.getElementById("weatherEmoji");
+
+        async function checkWeather() {
+            const city = cityInput.value;
+            if(!city) return alert("Shahar nomini yozing!");
+
+            try {
+                const response = await fetch(apiUrl + city + `&appid=${apiKey}`);
+                
+                if(response.status == 404) {
+                    alert("Shahar topilmadi!");
+                    return;
+                }
+
+                var data = await response.json();
+
+                cityName.innerHTML = data.name;
+                temp.innerHTML = Math.round(data.main.temp) + "°C";
+                humidity.innerHTML = data.main.humidity + "%";
+                wind.innerHTML = data.wind.speed + " km/h";
+                desc.innerHTML = data.weather[0].description;
+
+                // Ob-havoga qarab emoji o'zgarishi
+                const mainWeather = data.weather[0].main;
+                if(mainWeather == "Clouds") emoji.innerHTML = "☁️";
+                else if(mainWeather == "Clear") emoji.innerHTML = "☀️";
+                else if(mainWeather == "Rain") emoji.innerHTML = "🌧️";
+                else if(mainWeather == "Drizzle") emoji.innerHTML = "🌦️";
+                else if(mainWeather == "Mist") emoji.innerHTML = "🌫️";
+                else emoji.innerHTML = "🌤️";
+
+            } catch (error) {
+                console.log("Xatolik:", error);
+                // Demo rejim (API ishlamasa ham ko'rinishi uchun)
+                cityName.innerHTML = city;
+                temp.innerHTML = "18°C";
+                desc.innerHTML = "Demo ma'lumot";
+            }
+        }
+
+        // Enter tugmasini bosganda qidirish
+        cityInput.addEventListener("keypress", (e) => {
+            if (e.key === "Enter") checkWeather();
+        });
+    </script>
+</body>
+</html>
